@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm Kiếm Tỉnh Thành Việt Nam</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+        }
+        
+        @media (min-width: 992px) {
+            .content {
+                flex-direction: row;
+            }
+        }
+        
+        .search-panel {
+            flex: 1;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .search-panel h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        .search-box {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px 0 0 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .search-input:focus {
+            border-color: #3498db;
+        }
+        
+        .search-btn {
+            padding: 12px 20px;
+            background: linear-gradient(to right, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 0 6px 6px 0;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-btn:hover {
+            background: linear-gradient(to right, #2980b9, #2573a7);
+        }
+        
+        .regions {
+            margin-bottom: 20px;
+        }
+        
+        .regions-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .region-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .region-btn {
+            padding: 10px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .region-btn:hover {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        
+        .provinces-list {
+            margin-top: 20px;
+        }
+        
+        .provinces-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .provinces-container {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+        }
+        
+        .province-item {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .province-item:hover {
+            background: #e3f2fd;
+        }
+        
+        .province-item:last-child {
+            border-bottom: none;
+        }
+        
+        .province-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .province-region {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .map-container {
+            flex: 2;
+            position: relative;
+        }
+        
+        #map {
+            height: 600px;
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .control-btn {
+            display: block;
+            width: 100%;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        
+        .control-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        .control-btn:last-child {
+            margin-bottom: 0;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        /* Custom Popup Styles */
+        .custom-popup {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-width: 250px;
+            max-width: 300px;
+        }
+        
+        .popup-header {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            padding: 12px 15px;
+            border-radius: 6px 6px 0 0;
+            margin: -16px -16px 10px -16px;
+        }
+        
+        .popup-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 0;
+        }
+        
+        .popup-content {
+            padding: 8px 0;
+        }
+        
+        .popup-section {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .popup-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .popup-section-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .popup-section-title i {
+            margin-right: 6px;
+            color: #3498db;
+        }
+        
+        .popup-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        
+        .popup-btn {
+            flex: 1;
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .popup-btn i {
+            margin-right: 4px;
+        }
+        
+        .popup-btn.primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        .popup-btn.primary:hover {
+            background: #2980b9;
+        }
+        
+        .popup-btn.secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .popup-btn.secondary:hover {
+            background: #d0d0d0;
+        }
+        
+        .province-marker {
+            background: #e74c3c;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .no-results {
+            padding: 20px;
+            text-align: center;
+            color: #666;
+        }
+        
+        .region-active {
+            background: #3498db !important;
+            color: white !important;
+            border-color: #3498db !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-map-marked-alt"></i> Tìm Kiếm Tỉnh Thành Việt Nam</h1>
+            <p class="subtitle">Tìm kiếm và hiển thị các tỉnh thành trên bản đồ Việt Nam</p>
+        </header>
+        
+        <div class="content">
+            <div class="search-panel">
+                <h2><i class="fas fa-search"></i> Tìm Kiếm Tỉnh Thành</h2>
+                
+                <div class="search-box">
+                    <input type="text" class="search-input" id="search-input" placeholder="Nhập tên tỉnh/thành phố...">
+                    <button class="search-btn" id="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                
+                <div class="regions">
+                    <div class="regions-title">Vùng miền:</div>
+                    <div class="region-buttons">
+                        <button class="region-btn" data-region="all">Tất cả</button>
+                        <button class="region-btn" data-region="Bắc">Miền Bắc</button>
+                        <button class="region-btn" data-region="Trung">Miền Trung</button>
+                        <button class="region-btn" data-region="Nam">Miền Nam</button>
+                    </div>
+                </div>
+                
+                <div class="provinces-list">
+                    <div class="provinces-title">Danh sách tỉnh thành:</div>
+                    <div class="provinces-container" id="provinces-container">
+                        <!-- Danh sách tỉnh thành sẽ được hiển thị ở đây -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="control-btn" id="reset-map">
+                        <i class="fas fa-sync-alt"></i> Đặt lại
+                    </button>
+                    <button class="control-btn" id="clear-markers">
+                        <i class="fas fa-trash"></i> Xóa marker
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Bản đồ tỉnh thành Việt Nam | Dữ liệu từ OpenStreetMap | Được tạo bằng Leaflet</p>
+        </footer>
+    </div>
+
+    <script>
+        // Dữ liệu các tỉnh thành Việt Nam
+        const vietnamProvinces = [
+            // Miền Bắc
+            { name: "Hà Nội", coords: [21.0278, 105.8342], region: "Bắc", type: "Thành phố Trung ương" },
+            { name: "Hải Phòng", coords: [20.8449, 106.6881], region: "Bắc", type: "Thành phố Trung ương" },
+            { name: "Quảng Ninh", coords: [21.0064, 107.2925], region: "Bắc", type: "Tỉnh" },
+            { name: "Bắc Giang", coords: [21.2815, 106.1975], region: "Bắc", type: "Tỉnh" },
+            { name: "Bắc Ninh", coords: [21.1213, 106.1111], region: "Bắc", type: "Tỉnh" },
+            { name: "Hải Dương", coords: [20.9373, 106.3146], region: "Bắc", type: "Tỉnh" },
+            { name: "Hưng Yên", coords: [20.8526, 106.0393], region: "Bắc", type: "Tỉnh" },
+            { name: "Nam Định", coords: [20.2581, 106.1785], region: "Bắc", type: "Tỉnh" },
+            { name: "Thái Bình", coords: [20.5387, 106.3935], region: "Bắc", type: "Tỉnh" },
+            { name: "Vĩnh Phúc", coords: [21.3100, 105.6049], region: "Bắc", type: "Tỉnh" },
+            { name: "Phú Thọ", coords: [21.3225, 105.2072], region: "Bắc", type: "Tỉnh" },
+            { name: "Thái Nguyên", coords: [21.5672, 105.8250], region: "Bắc", type: "Tỉnh" },
+            { name: "Tuyên Quang", coords: [21.7767, 105.2280], region: "Bắc", type: "Tỉnh" },
+            { name: "Lào Cai", coords: [22.3134, 104.1487], region: "Bắc", type: "Tỉnh" },
+            { name: "Yên Bái", coords: [21.6830, 104.7519], region: "Bắc", type: "Tỉnh" },
+            { name: "Hòa Bình", coords: [20.8170, 105.3376], region: "Bắc", type: "Tỉnh" },
+            { name: "Lạng Sơn", coords: [21.7767, 106.7579], region: "Bắc", type: "Tỉnh" },
+            { name: "Cao Bằng", coords: [22.7181, 106.0435], region: "Bắc", type: "Tỉnh" },
+            { name: "Bắc Kạn", coords: [22.1411, 105.8342], region: "Bắc", type: "Tỉnh" },
+            { name: "Điện Biên", coords: [21.3842, 103.0097], region: "Bắc", type: "Tỉnh" },
+            { name: "Lai Châu", coords: [22.3134, 103.1500], region: "Bắc", type: "Tỉnh" },
+            { name: "Sơn La", coords: [21.3257, 103.9182], region: "Bắc", type: "Tỉnh" },
+            { name: "Hà Giang", coords: [22.8026, 104.9784], region: "Bắc", type: "Tỉnh" },
+
+            // Miền Trung
+            { name: "Thanh Hóa", coords: [19.8076, 105.7769], region: "Trung", type: "Tỉnh" },
+            { name: "Nghệ An", coords: [19.2342, 104.9200], region: "Trung", type: "Tỉnh" },
+            { name: "Hà Tĩnh", coords: [18.3426, 105.9055], region: "Trung", type: "Tỉnh" },
+            { name: "Quảng Bình", coords: [17.4687, 106.6004], region: "Trung", type: "Tỉnh" },
+            { name: "Quảng Trị", coords: [16.7940, 107.0025], region: "Trung", type: "Tỉnh" },
+            { name: "Thừa Thiên Huế", coords: [16.4637, 107.5909], region: "Trung", type: "Tỉnh" },
+            { name: "Đà Nẵng", coords: [16.0544, 108.2022], region: "Trung", type: "Thành phố Trung ương" },
+            { name: "Quảng Nam", coords: [15.5394, 108.0191], region: "Trung", type: "Tỉnh" },
+            { name: "Quảng Ngãi", coords: [15.1214, 108.8044], region: "Trung", type: "Tỉnh" },
+            { name: "Bình Định", coords: [14.1665, 108.9027], region: "Trung", type: "Tỉnh" },
+            { name: "Phú Yên", coords: [13.0884, 109.0929], region: "Trung", type: "Tỉnh" },
+            { name: "Khánh Hòa", coords: [12.2388, 109.1967], region: "Trung", type: "Tỉnh" },
+            { name: "Ninh Thuận", coords: [11.6739, 108.8620], region: "Trung", type: "Tỉnh" },
+            { name: "Bình Thuận", coords: [11.0904, 108.0721], region: "Trung", type: "Tỉnh" },
+
+            // Miền Nam
+            { name: "TP. Hồ Chí Minh", coords: [10.8231, 106.6297], region: "Nam", type: "Thành phố Trung ương" },
+            { name: "Bà Rịa - Vũng Tàu", coords: [10.5417, 107.2420], region: "Nam", type: "Tỉnh" },
+            { name: "Bình Dương", coords: [11.0686, 106.6634], region: "Nam", type: "Tỉnh" },
+            { name: "Bình Phước", coords: [11.8230, 106.9639], region: "Nam", type: "Tỉnh" },
+            { name: "Đồng Nai", coords: [11.0686, 107.1675], region: "Nam", type: "Tỉnh" },
+            { name: "Tây Ninh", coords: [11.3675, 106.1193], region: "Nam", type: "Tỉnh" },
+            { name: "Long An", coords: [10.6956, 106.1129], region: "Nam", type: "Tỉnh" },
+            { name: "Tiền Giang", coords: [10.4493, 106.3421], region: "Nam", type: "Tỉnh" },
+            { name: "Bến Tre", coords: [10.2333, 106.3750], region: "Nam", type: "Tỉnh" },
+            { name: "Trà Vinh", coords: [9.9513, 106.3346], region: "Nam", type: "Tỉnh" },
+            { name: "Vĩnh Long", coords: [10.2396, 105.9572], region: "Nam", type: "Tỉnh" },
+            { name: "Đồng Tháp", coords: [10.6600, 105.5470], region: "Nam", type: "Tỉnh" },
+            { name: "An Giang", coords: [10.5417, 105.1259], region: "Nam", type: "Tỉnh" },
+            { name: "Kiên Giang", coords: [10.0124, 105.0809], region: "Nam", type: "Tỉnh" },
+            { name: "Cần Thơ", coords: [10.0452, 105.7469], region: "Nam", type: "Thành phố Trung ương" },
+            { name: "Hậu Giang", coords: [9.7579, 105.6413], region: "Nam", type: "Tỉnh" },
+            { name: "Sóc Trăng", coords: [9.6025, 105.9739], region: "Nam", type: "Tỉnh" },
+            { name: "Bạc Liêu", coords: [9.2943, 105.7274], region: "Nam", type: "Tỉnh" },
+            { name: "Cà Mau", coords: [9.1769, 105.1521], region: "Nam", type: "Tỉnh" }
+        ];
+
+        // Khởi tạo biến toàn cục
+        let map;
+        let provinceMarkers = [];
+        let currentRegion = 'all';
+
+        // Khởi tạo bản đồ
+        function initMap() {
+            map = L.map('map').setView([16.0, 108.0], 6);
+
+            // Thêm tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // Hiển thị danh sách tỉnh thành
+            displayProvinces();
+        }
+
+        // Hiển thị danh sách tỉnh thành
+        function displayProvinces() {
+            const container = document.getElementById('provinces-container');
+            const filteredProvinces = currentRegion === 'all' 
+                ? vietnamProvinces 
+                : vietnamProvinces.filter(province => province.region === currentRegion);
+            
+            if (filteredProvinces.length === 0) {
+                container.innerHTML = '<div class="no-results">Không có tỉnh thành nào</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            filteredProvinces.forEach(province => {
+                const item = document.createElement('div');
+                item.className = 'province-item';
+                item.innerHTML = `
+                    <div class="province-name">${province.name}</div>
+                    <div class="province-region">${province.type} - Miền ${province.region}</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    addProvinceMarker(province);
+                });
+                
+                container.appendChild(item);
+            });
+        }
+
+        // Thêm marker cho tỉnh thành
+        function addProvinceMarker(province) {
+            // Xóa các marker cũ
+            clearProvinceMarkers();
+            
+            // Tạo custom icon cho marker tỉnh thành
+            const provinceIcon = L.divIcon({
+                html: '<i class="fas fa-map-marker-alt" style="color: #e74c3c; font-size: 24px;"></i>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 30],
+                popupAnchor: [0, -30],
+                className: 'province-marker'
+            });
+            
+            // Tạo marker mới
+            const marker = L.marker(province.coords, { icon: provinceIcon })
+                .addTo(map)
+                .bindPopup(createProvincePopup(province));
+            
+            // Thêm vào mảng markers
+            provinceMarkers.push(marker);
+            
+            // Di chuyển bản đồ đến vị trí
+            map.setView(province.coords, 9);
+            
+            // Mở popup
+            marker.openPopup();
+        }
+
+        // Tạo popup cho tỉnh thành
+        function createProvincePopup(province) {
+            return `
+                <div class="custom-popup">
+                    <div class="popup-header">
+                        <div class="popup-title">
+                            <i class="fas fa-city"></i> ${province.name}
+                        </div>
+                    </div>
+                    <div class="popup-content">
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-info-circle"></i>Thông tin
+                            </div>
+                            <div><strong>Loại:</strong> ${province.type}</div>
+                            <div><strong>Vùng miền:</strong> Miền ${province.region}</div>
+                        </div>
+                        
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-map-pin"></i>Tọa độ
+                            </div>
+                            <div>${province.coords[0].toFixed(4)}, ${province.coords[1].toFixed(4)}</div>
+                        </div>
+                        
+                        <div class="popup-actions">
+                            <button class="popup-btn primary" onclick="zoomToProvince(${province.coords[0]}, ${province.coords[1]})">
+                                <i class="fas fa-search-plus"></i>Phóng to
+                            </button>
+                            <button class="popup-btn secondary" onclick="copyCoords(${province.coords[0]}, ${province.coords[1]})">
+                                <i class="fas fa-copy"></i>Sao chép
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Xóa tất cả marker tỉnh thành
+        function clearProvinceMarkers() {
+            provinceMarkers.forEach(marker => {
+                map.removeLayer(marker);
+            });
+            provinceMarkers = [];
+        }
+
+        // Tìm kiếm tỉnh thành
+        function searchProvinces(query) {
+            if (!query.trim()) {
+                displayProvinces();
+                return;
+            }
+            
+            const filteredProvinces = vietnamProvinces.filter(province => 
+                province.name.toLowerCase().includes(query.toLowerCase())
+            );
+            
+            const container = document.getElementById('provinces-container');
+            
+            if (filteredProvinces.length === 0) {
+                container.innerHTML = '<div class="no-results">Không tìm thấy tỉnh thành nào</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            filteredProvinces.forEach(province => {
+                const item = document.createElement('div');
+                item.className = 'province-item';
+                item.innerHTML = `
+                    <div class="province-name">${province.name}</div>
+                    <div class="province-region">${province.type} - Miền ${province.region}</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    addProvinceMarker(province);
+                });
+                
+                container.appendChild(item);
+            });
+        }
+
+        // Lọc theo vùng miền
+        function filterByRegion(region) {
+            currentRegion = region;
+            displayProvinces();
+            
+            // Cập nhật trạng thái active cho nút
+            document.querySelectorAll('.region-btn').forEach(btn => {
+                if (btn.getAttribute('data-region') === region) {
+                    btn.classList.add('region-active');
+                } else {
+                    btn.classList.remove('region-active');
+                }
+            });
+        }
+
+        // Đặt lại bản đồ về trạng thái ban đầu
+        function resetMap() {
+            map.setView([16.0, 108.0], 6);
+            clearProvinceMarkers();
+            document.getElementById('search-input').value = '';
+            currentRegion = 'all';
+            filterByRegion('all');
+        }
+
+        // Các hàm toàn cục để sử dụng trong popup
+        function zoomToProvince(lat, lng) {
+            map.setView([lat, lng], 10);
+        }
+
+        function copyCoords(lat, lng) {
+            const coords = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+            navigator.clipboard.writeText(coords).then(() => {
+                alert(`Đã sao chép tọa độ: ${coords}`);
+            });
+        }
+
+        // Khởi tạo khi trang được tải
+        document.addEventListener('DOMContentLoaded', function() {
+            // Khởi tạo bản đồ
+            initMap();
+            
+            // Gán sự kiện cho các nút
+            document.getElementById('search-btn').addEventListener('click', () => {
+                const query = document.getElementById('search-input').value;
+                searchProvinces(query);
+            });
+            
+            document.getElementById('search-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const query = document.getElementById('search-input').value;
+                    searchProvinces(query);
+                }
+            });
+            
+            document.getElementById('reset-map').addEventListener('click', resetMap);
+            document.getElementById('clear-markers').addEventListener('click', clearProvinceMarkers);
+            
+            // Gán sự kiện cho các nút vùng miền
+            document.querySelectorAll('.region-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const region = btn.getAttribute('data-region');
+                    filterByRegion(region);
+                });
+            });
+            
+            // Đặt trạng thái active cho nút "Tất cả" mặc định
+            document.querySelector('.region-btn[data-region="all"]').classList.add('region-active');
+        });
+
+        // Xuất các hàm toàn cục
+        window.zoomToProvince = zoomToProvince;
+        window.copyCoords = copyCoords;
+    </script>
+</body>
+</html>

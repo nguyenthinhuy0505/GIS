@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polygon Vùng Cấm Bay - Leaflet</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    #map {
+      width: 100%;
+      height: 600px;
+    }
+    .header {
+      background: linear-gradient(135deg, #2c3e50, #4a6491);
+      color: white;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+    .header p {
+      margin: 5px 0 0;
+      font-size: 14px;
+    }
+    .instructions {
+      position: absolute;
+      top: 80px;
+      right: 10px;
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      max-width: 300px;
+      z-index: 1000;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .no-fly-zone-popup {
+      background: linear-gradient(135deg, #bf1004d8, #f10303);
+      color: white;
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      font-weight: bold;
+      box-shadow: 0 4px 15px rgba(174, 111, 230, 0.4);
+    }
+    .no-fly-zone-popup h3 {
+      margin: 0 0 10px 0;
+      font-size: 18px;
+    }
+    .no-fly-zone-popup p {
+      margin: 0;
+      font-size: 14px;
+    }
+    .coordinates-popup {
+      background: linear-gradient(135deg, #4ECDC4, #44A08D);
+      color: white;
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4);
+    }
+    .coordinates-popup h3 {
+      margin: 0 0 10px 0;
+      font-size: 18px;
+    }
+    .coordinates-popup p {
+      margin: 0;
+      font-size: 14px;
+      font-family: monospace;
+    }
+    .legend {
+      position: absolute;
+      bottom: 30px;
+      left: 10px;
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      z-index: 1000;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin: 5px 0;
+      font-size: 12px;
+    }
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      margin-right: 8px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+ 
+  
+  <div id="map"></div>
+ 
+
+ 
+  </div>
+
+  <script>
+    // 🌍 Khởi tạo bản đồ trung tâm Cần Thơ, zoom = 9
+    const map = L.map('map').setView([10.0452, 105.7469], 9);
+
+    // 🗺️ Lớp nền bản đồ (OpenStreetMap)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    const noFlyZone = L.polygon([
+      [10.0452, 105.7469], // Cần Thơ - Đỉnh 1
+      [10.2429, 106.3758], // Bến Tre - Đỉnh 2
+      [9.9347, 106.3455],  // Trà Vinh - Đỉnh 3
+      [9.7845, 105.4717]   // Vị Thanh - Đỉnh 4
+    ], {
+      color: "#8e7fe3",
+
+      fillOpacity: 0.6,
+      weight: 3,
+      className: 'no-fly-zone'
+    }).addTo(map);
+
+    noFlyZone.bindPopup(`
+      <div class="no-fly-zone-popup">
+        <h3>⚠️ VÙNG CẤM BAY</h3>
+        <p>Khu vực hạn chế hoạt động hàng không</p>
+      </div>
+    `);
+    map.on('click', function(e) {
+      const latlng = e.latlng;
+      const point = L.latLng(latlng.lat, latlng.lng);
+      if (noFlyZone.getBounds().contains(point)) {
+        L.popup()
+          .setLatLng(latlng)
+          .setContent(`
+            <div class="no-fly-zone-popup">
+              <h3>⚠️ VÙNG CẤM BAY</h3>
+              <p style="margin-top: 8px; font-size: 12px; opacity: 0.9;">
+                Tọa độ: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}
+              </p>
+            </div>
+          `)
+          .openOn(map);
+      } else {
+        L.popup()
+          .setLatLng(latlng)
+          .setContent(`
+            <div class="coordinates-popup">
+              <h3>📍 TỌA ĐỘ ĐIỂM</h3>
+              <p>Vĩ độ: ${latlng.lat.toFixed(6)}</p>
+              <p>Kinh độ: ${latlng.lng.toFixed(6)}</p>
+              <p style="margin-top: 8px; font-size: 12px; opacity: 0.9;">
+                Khu vực bay được phép
+              </p>
+            </div>
+          `)
+          .openOn(map);
+      }
+    });
+    noFlyZone.on('click', function(e) {
+      L.DomEvent.stopPropagation(e); // Ngăn sự kiện lan ra bản đồ
+      L.popup()
+        .setLatLng(e.latlng)
+        .setContent(`
+          <div class="no-fly-zone-popup">
+            <h3>⚠️ VÙNG CẤM BAY</h3>
+            <p style="margin-top: 8px; font-size: 12px; opacity: 0.9;">
+              Tọa độ: ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}
+            </p>
+          </div>
+        `)
+        .openOn(map);
+    });
+    noFlyZone.on('mouseover', function() {
+      noFlyZone.setStyle({
+        fillOpacity: 0.8,
+        weight: 4
+      });
+    });
+
+    noFlyZone.on('mouseout', function() {
+      noFlyZone.setStyle({
+        fillOpacity: 0.6,
+        weight: 3
+      });
+    });
+    const vertices = [
+      { coords: [10.0452, 105.7469], name: "Cần Thơ" },
+      { coords: [10.2429, 106.3758], name: "Bến Tre" },
+      { coords: [9.9347, 106.3455], name: "Trà Vinh" },
+      { coords: [9.7845, 105.4717], name: "Vị Thanh" }
+    ];
+    vertices.forEach(vertex => {
+      L.marker(vertex.coords)
+        .addTo(map)
+        .bindPopup(`<strong>${vertex.name}</strong><br>Đỉnh vùng cấm bay`)
+        .openPopup();
+    });
+  </script>
+</body>
+</html>

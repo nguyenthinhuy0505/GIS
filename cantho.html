@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    
+    <title>Bản Đồ Việt Nam - Marker Di Chuyển Được</title>
+   
+    <link rel="shortcut icon" type="image/x-icon" href="docs/images/favicon.ico" />
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            height: 100%;
+            justify-content: center;
+        }
+        .leaflet-container {
+            height: 500px;
+            width: 800px;
+            max-width: 90%;
+            max-height: 70%;
+            border: 3px solid #2c3e50;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .description {
+            color: #ecf0f1;
+            text-align: center;
+            max-width: 800px;
+            margin-bottom: 20px;
+        }
+        .custom-icon {
+            border: 2px solid #27ae60;
+            border-radius: 5px;
+        }
+        .info-panel {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: white;
+            text-align: center;
+            max-width: 800px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bản Đồ Việt Nam - Marker Di Chuyển Được</h1>
+        <div class="description">
+            <p>Marker Hà Nội • Hình ảnh Huế • Popup Cần Thơ</p>
+        </div>
+        <div id="map"></div>
+        <div class="info-panel">
+            <p>✨ <strong>Thử nghiệm:</strong> Nhấp và kéo các marker Hà Nội và Huế để di chuyển chúng!</p>
+        </div>
+    </div>
+
+    <script>
+        // Đặt trung tâm bản đồ tại Việt Nam
+        const map = L.map('map').setView([16.0, 106.0], 6);
+
+        // Thêm lớp bản đồ OpenStreetMap
+        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        // 1. Marker mặc định tại Hà Nội (CÓ THỂ KÉO ĐƯỢC)
+        const hanoiMarker = L.marker([21.0228148, 105.7957635], {
+            draggable: true  // Cho phép kéo marker
+        }).addTo(map);
+        
+        hanoiMarker.bindPopup(`
+            <div style="text-align: center; padding: 10px;">
+                <h3 style="color: #e74c3c; margin: 0;">Hà Nội</h3>
+                <p style="margin: 5px 0 0 0;">Thủ đô của Việt Nam</p>
+                <p style="margin: 5px 0 0 0; font-size: 12px; color: #666;">Có thể kéo di chuyển!</p>
+            </div>
+        `);
+
+        // Sự kiện khi kéo marker Hà Nội
+        hanoiMarker.on('dragend', function(event) {
+            const marker = event.target;
+            const position = marker.getLatLng();
+            console.log('Vị trí mới của Hà Nội:', position.lat, position.lng);
+        });
+
+        // 2. Marker dạng hình ảnh tại Huế (CÓ THỂ KÉO ĐƯỢC)
+        const hueIcon = L.icon({
+            iconUrl: 'https://lh3.googleusercontent.com/gps-cs-s/AC9h4npa-E2AvjOBCJLoZSpgLoslDvdGEbDiamVGO0iTrOpajc3fCQXcqZAoRH4kYAKx14YYnB3h0xiva6Xfw90rKjBwQdBJM0sdojHW68rQiT8gaPrV04yq6qTAVy52viQ0XPT5mTs=w408-h408-k-no',
+            iconSize: [40, 40],
+            iconAnchor: [20, 40],
+            popupAnchor: [0, -40],
+            className: 'custom-icon'
+        });
+
+        const hueMarker = L.marker([16.4330105, 107.5638566], {
+            icon: hueIcon,
+            draggable: true  // Cho phép kéo marker
+        }).addTo(map);
+        
+        hueMarker.bindPopup(`
+            <div style="text-align: center;">
+                <h3 style="color: #27ae60; margin: 0 0 10px 0;">Lăng Tự Đức - Huế</h3>
+                <p style="margin: 0; font-size: 12px; color: #666;">Có thể kéo di chuyển!</p>
+            </div>
+        `);
+
+        // Sự kiện khi kéo marker Huế
+        hueMarker.on('dragend', function(event) {
+            const marker = event.target;
+            const position = marker.getLatLng();
+            console.log('Vị trí mới của Huế:', position.lat, position.lng);
+        });
+
+        // 3. Popup tại Cần Thơ (không có marker, không thể kéo)
+        const canThoPopup = L.popup()
+            .setLatLng([10.0452, 105.7469])
+            .setContent(`
+                <div style="text-align: center; padding: 15px;">
+                    <h3 style="color: #3498db; margin: 0 0 10px 0;">Wellcome to Cần Thơ</h3>
+                    <p style="margin: 0; font-size: 12px; color: #666;">Popup cố định</p>
+                </div>
+            `)
+            .openOn(map);
+       
+    </script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bản đồ Polygon - Leaflet</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    #map {
+      width: 100%;
+      height: 600px;
+    }
+    .header {
+      background-color: #2c3e50;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .info-panel {
+      background-color: white;
+      padding: 15px;
+      border-radius: 5px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      max-width: 300px;
+      margin: 10px;
+    }
+    .instructions {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #555;
+    }
+    .color-history {
+      margin-top: 15px;
+      font-size: 12px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .color-item {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      margin-right: 5px;
+      border: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+   
+  </div>
+  <div id="map"></div>
+
+  <script>
+    const map = L.map('map').setView([10.0452, 105.7469], 9);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    function getRandomColor() {
+      const letters = '0123456789ABCDEF';
+      let color = '#';
+      for (let i = 0; i < 6; i++) {
+        color += letters[Math.floor(Math.random() * 16)];
+      }
+      return color;
+    }
+    function getRandomColorWithOpacity() {
+      return {
+        color: getRandomColor(),
+        fillColor: getRandomColor(),
+        fillOpacity: Math.random() * 0.5 + 0.3 // Opacity từ 0.3 đến 0.8
+      };
+    }
+    const anGiang = [10.5216, 105.1259]; // toạ độ trung tâm An Giang
+    const circle = L.circle(anGiang, {
+      radius: 20000, // bán kính 20km
+      color: "red",
+      fillColor: "#f03",
+      fillOpacity: 0.7
+    }).addTo(map);
+  
+    circle.colorHistory = ["#f03"];
+    const triangleCoords = [
+      [10.0452, 105.7469], // Cần Thơ
+      [10.2429, 106.3758], // Bến Tre
+      [9.9347, 106.3455]   // Trà Vinh
+    ];
+    const triangle = L.polygon(triangleCoords, {
+      color: "blue",
+      fillColor: "#30f",
+      fillOpacity: 0.7
+    }).addTo(map);
+
+    triangle.colorHistory = ["#30f"];
+
+    // 🟢 3. Polygon đa giác (Vị Thanh – Châu Thành – Định An – Bạc Liêu – U Minh)
+    const polygonCoords = [
+      [9.7845, 105.4717],  // Vị Thanh (Hậu Giang)
+      [9.9639, 105.6833],  // Châu Thành (Sóc Trăng)
+      [9.6167, 106.3333],  // Định An (Trà Vinh)
+      [9.2941, 105.7278],  // Bạc Liêu
+      [9.3333, 104.9833]   // U Minh (Cà Mau)
+    ];
+    const polygon = L.polygon(polygonCoords, {
+      color: "green",
+      fillColor: "#3f3",
+      fillOpacity: 0.7
+    }).addTo(map);
+    
+    polygon.colorHistory = ["#3f3"];
+
+    // Thêm sự kiện click cho tất cả các hình
+    function addClickEventToShape(shape, name) {
+      shape.on('click', function(e) {
+        // Tạo màu mới
+        const newColors = getRandomColorWithOpacity();
+        
+        // Cập nhật màu cho hình
+        shape.setStyle({
+          color: newColors.color,
+          fillColor: newColors.fillColor,
+          fillOpacity: newColors.fillOpacity
+        });
+        
+        // Thêm màu mới vào lịch sử
+        shape.colorHistory.push(newColors.fillColor);
+        
+        // Giới hạn lịch sử màu sắc (tối đa 5 màu)
+        if (shape.colorHistory.length > 5) {
+          shape.colorHistory.shift();
+        }
+        
+        // Cập nhật popup với thông tin mới
+        shape.setPopupContent(`
+          <strong>${name}</strong><br>
+          Màu hiện tại: <span style="color:${newColors.fillColor}">${newColors.fillColor}</span><br>
+          <div class="color-history">
+            Lịch sử màu: 
+            ${shape.colorHistory.map(color => 
+              `<div class="color-item" style="background-color:${color}"></div>`
+            ).join('')}
+          </div>
+        `);
+        
+        // Mở popup sau khi đổi màu
+        shape.openPopup();
+      });
+    }
+
+    // Áp dụng sự kiện click cho tất cả các hình
+    addClickEventToShape(circle, "Hình tròn - An Giang");
+    addClickEventToShape(triangle, "Hình tam giác - Cần Thơ, Bến Tre, Trà Vinh");
+    addClickEventToShape(polygon, "Đa giác - Vị Thanh, Châu Thành, Định An, Bạc Liêu, U Minh");
+
+    // Thêm panel hướng dẫn
+    const infoPanel = L.control({position: 'topright'});
+    infoPanel.onAdd = function(map) {
+      const div = L.DomUtil.create('div', 'info-panel');
+      div.innerHTML = `
+        <h3>Hướng dẫn</h3>
+        <p class="instructions">Nhấp vào bất kỳ hình nào trên bản đồ để thay đổi màu sắc ngẫu nhiên.</p>
+        <p class="instructions">Mỗi hình sẽ lưu lại lịch sử 5 màu gần nhất.</p>
+      `;
+      return div;
+    };
+    infoPanel.addTo(map);
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đường đi thực tế với Leaflet + OSRM</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+  html, body { height: 100%; margin: 0; }
+  #map { height: 100vh; }
+  #info {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: sans-serif;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    z-index: 1000;
+  }
+</style>
+</head>
+<body>
+
+<div id="info">🗺️ Click hai điểm để hiển thị đường đi thực tế</div>
+<div id="map"></div>
+
+<script>
+const map = L.map('map').setView([10.034187, 105.7575703], 13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+let markers = [];
+let routeLine = null;
+
+// Hàm lấy và vẽ đường đi thực tế
+async function getRealRoute(start, end) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson`;
+
+  const res = await fetch(url);
+  const data = await res.json();
+
+  if (data.routes && data.routes.length > 0) {
+    const route = data.routes[0];
+    const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+    const distanceKm = (route.distance / 1000).toFixed(2);
+    const timeMin = (route.duration / 60).toFixed(1);
+
+    // Xóa tuyến cũ nếu có
+    if (routeLine) map.removeLayer(routeLine);
+
+    // Vẽ polyline đường đi thực tế
+    routeLine = L.polyline(coords, { color: 'blue', weight: 4 }).addTo(map);
+
+    // Fit bản đồ theo tuyến đường
+    map.fitBounds(routeLine.getBounds());
+
+    // Hiển thị thông tin
+    document.getElementById('info').innerHTML =
+      `🚗 Quãng đường: <b>${distanceKm} km</b> — Thời gian: <b>${timeMin} phút</b>`;
+  } else {
+    alert("Không tìm thấy đường đi thực tế!");
+  }
+}
+
+// Sự kiện click chuột trên bản đồ
+map.on('click', (e) => {
+  const marker = L.marker(e.latlng).addTo(map);
+  markers.push(marker);
+
+  if (markers.length === 2) {
+    const start = markers[0].getLatLng();
+    const end = markers[1].getLatLng();
+    getRealRoute(start, end);
+  }
+
+  // Nếu click lần 3 → xóa và bắt đầu lại
+  if (markers.length > 2) {
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+    if (routeLine) map.removeLayer(routeLine);
+    document.getElementById('info').innerHTML =
+      "🗺️ Click hai điểm để hiển thị đường đi thực tế";
+  }
+});
+</script>
+
+</body>
+</html>

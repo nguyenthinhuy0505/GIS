@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiển Thị Vị Trí Chuột Trên Bản Đồ</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 1.5rem;
+            margin: 0;
+        }
+        
+        .coordinates {
+            background: #34495e;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+        
+        #map {
+            height: 500px;
+            width: 100%;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 10px;
+            color: #7f8c8d;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Hiển Thị Vị Trí Chuột Trên Bản Đồ</h1>
+        </header>
+        
+        <div class="coordinates">
+            Tọa độ: <span id="coordinates">10.8231, 106.6297</span>
+        </div>
+        
+        <div id="map"></div>
+        
+        <footer>
+            Di chuyển chuột trên bản đồ để xem tọa độ
+        </footer>
+    </div>
+
+    <script>
+        // Khởi tạo bản đồ
+        const map = L.map('map').setView([10.8231, 106.6297], 13);
+
+        // Thêm tile layer
+        const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Biến lưu trữ marker
+        let mouseMarker = null;
+     
+        map.on('mousemove', function(e) {
+            const coords = e.latlng;
+    
+            document.getElementById('coordinates').textContent = 
+                coords.lat.toFixed(6) + ', ' + coords.lng.toFixed(6);
+            
+            if (mouseMarker) {
+                map.removeLayer(mouseMarker);
+            }
+            if (mouseCircle) {
+                map.removeLayer(mouseCircle);
+            }
+            
+            mouseMarker = L.marker([coords.lat, coords.lng])
+                .addTo(map)
+                .bindPopup('Vị trí chuột: ' + coords.lat.toFixed(6) + ', ' + coords.lng.toFixed(6))
+                .openPopup();
+            
+        
+        });
+        map.on('mouseout', function() {
+            document.getElementById('coordinates').textContent = '--, --';
+            if (mouseMarker) {
+                map.removeLayer(mouseMarker);
+                mouseMarker = null;
+            }
+            if (mouseCircle) {
+                map.removeLayer(mouseCircle);
+                mouseCircle = null;
+            }
+        });
+    </script>
+</body>
+</html>

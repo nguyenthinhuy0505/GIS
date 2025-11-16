@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bản Đồ Các Quận Cần Thơ</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .content {
+                flex-direction: row;
+            }
+        }
+        
+        .info-panel {
+            flex: 1;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .info-panel {
+                margin-bottom: 0;
+                margin-right: 20px;
+            }
+        }
+        
+        .info-panel h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        .district-list {
+            margin-top: 15px;
+        }
+        
+        .district-item {
+            margin-bottom: 10px;
+            padding: 12px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .district-item:hover {
+            background: #e3f2fd;
+            transform: translateX(5px);
+        }
+        
+        .district-item.active {
+            background: #bbdefb;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .map-container {
+            flex: 2;
+        }
+        
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .coordinates {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .coordinates h3 {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .coordinate-values {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        .custom-popup {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .popup-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .popup-coords {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        
+        .district-info {
+            margin-top: 10px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Bản Đồ Các Quận Cần Thơ</h1>
+            <p class="subtitle">Click vào marker để xem thông tin chi tiết về các quận</p>
+        </header>
+        
+        <div class="content">
+            <div class="info-panel">
+                <h2>Thông tin các quận</h2>
+                <p>Cần Thơ có 9 đơn vị hành chính cấp quận/huyện, bao gồm 5 quận và 4 huyện.</p>
+                
+                <div class="district-list" id="district-list">
+                    <!-- Danh sách quận sẽ được thêm bằng JavaScript -->
+                </div>
+                
+                <div class="coordinates">
+                    <h3>Tọa độ được chọn</h3>
+                    <div class="coordinate-values">
+                        <span id="lat">10.045</span>, <span id="lng">105.746</span>
+                    </div>
+                    <div id="selected-district">Chưa chọn quận nào</div>
+                </div>
+            </div>
+            
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Được tạo bằng Leaflet - Thư viện bản đồ mã nguồn mở | Dữ liệu: OpenStreetMap</p>
+        </footer>
+    </div>
+
+    <script>
+        // Mảng lưu trữ tọa độ và thông tin các quận của Cần Thơ
+        const canThoDistricts = [
+            {
+                name: "Quận Ninh Kiều",
+                coords: [10.045, 105.746],
+                description: "Trung tâm hành chính, kinh tế và văn hóa của thành phố Cần Thơ",
+                area: "29,22 km²",
+                population: "~250.000 người"
+            },
+            {
+                name: "Quận Bình Thủy",
+                coords: [10.081, 105.738],
+                description: "Nổi tiếng với nhà cổ Bình Thủy và các làng nghề truyền thống",
+                area: "68,54 km²",
+                population: "~110.000 người"
+            },
+            {
+                name: "Quận Cái Răng",
+                coords: [9.997, 105.781],
+                description: "Khu vực có chợ nổi Cái Răng nổi tiếng",
+                area: "63,37 km²",
+                population: "~110.000 người"
+            },
+            {
+                name: "Quận Ô Môn",
+                coords: [10.115, 105.631],
+                description: "Có nhiều khu công nghiệp và làng nghề",
+                area: "127,36 km²",
+                population: "~90.000 người"
+            },
+            {
+                name: "Quận Thốt Nốt",
+                coords: [10.272, 105.534],
+                description: "Vùng đất trù phú với nhiều vườn cây ăn trái",
+                area: "117,27 km²",
+                population: "~160.000 người"
+            },
+            {
+                name: "Huyện Cờ Đỏ",
+                coords: [10.097, 105.429],
+                description: "Vùng nông nghiệp trọng điểm với nhiều sản phẩm đặc trưng",
+                area: "426,64 km²",
+                population: "~140.000 người"
+            },
+            {
+                name: "Huyện Thới Lai",
+                coords: [10.067, 105.559],
+                description: "Khu vực phát triển nông nghiệp và thủy sản",
+                area: "253,83 km²",
+                population: "~130.000 người"
+            },
+            {
+                name: "Huyện Vĩnh Thạnh",
+                coords: [10.223, 105.399],
+                description: "Vùng đất có nhiều tiềm năng phát triển du lịch sinh thái",
+                area: "386,54 km²",
+                population: "~110.000 người"
+            },
+            {
+                name: "Huyện Phong Điền",
+                coords: [9.997, 105.668],
+                description: "Nổi tiếng với các vườn cây ăn trái và làng nghề truyền thống",
+                area: "119,18 km²",
+                population: "~120.000 người"
+            }
+        ];
+
+        // Khởi tạo bản đồ
+        const map = L.map('map').setView([10.045, 105.746], 11);
+
+        // Thêm tile layer
+        const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Tạo marker cho các quận
+        const markers = [];
+        
+        canThoDistricts.forEach(district => {
+            // Tạo marker với icon tùy chỉnh
+            const marker = L.marker(district.coords)
+                .addTo(map)
+                .bindPopup(`
+                    <div class="custom-popup">
+                        <div class="popup-title">${district.name}</div>
+                        <div class="popup-coords">Tọa độ: ${district.coords[0].toFixed(3)}, ${district.coords[1].toFixed(3)}</div>
+                        <div class="district-info">
+                            <p>${district.description}</p>
+                            <p><strong>Diện tích:</strong> ${district.area}</p>
+                            <p><strong>Dân số:</strong> ${district.population}</p>
+                        </div>
+                    </div>
+                `);
+            
+            // Thêm sự kiện click cho marker
+            marker.on('click', function() {
+                // Cập nhật tọa độ hiển thị
+                updateCoordinates(district.coords);
+                
+                // Cập nhật thông tin quận được chọn
+                document.getElementById('selected-district').textContent = district.name;
+                
+                // Cập nhật trạng thái active trong danh sách
+                updateActiveDistrict(district.name);
+            });
+            
+            markers.push(marker);
+        });
+
+        // Hàm cập nhật tọa độ hiển thị
+        function updateCoordinates(coords) {
+            document.getElementById('lat').textContent = coords[0].toFixed(3);
+            document.getElementById('lng').textContent = coords[1].toFixed(3);
+        }
+
+        // Hàm tạo danh sách quận
+        function createDistrictList() {
+            const districtList = document.getElementById('district-list');
+            
+            canThoDistricts.forEach(district => {
+                const districtItem = document.createElement('div');
+                districtItem.className = 'district-item';
+                districtItem.innerHTML = `
+                    <strong>${district.name}</strong>
+                    <div style="font-size: 0.8rem; color: #666;">${district.coords[0].toFixed(3)}, ${district.coords[1].toFixed(3)}</div>
+                `;
+                
+                // Thêm sự kiện click cho item trong danh sách
+                districtItem.addEventListener('click', function() {
+                    // Di chuyển bản đồ đến quận được chọn
+                    map.setView(district.coords, 13);
+                    
+                    // Mở popup của marker tương ứng
+                    const marker = markers.find(m => 
+                        m.getLatLng().lat === district.coords[0] && 
+                        m.getLatLng().lng === district.coords[1]
+                    );
+                    if (marker) {
+                        marker.openPopup();
+                    }
+                    
+                    // Cập nhật tọa độ hiển thị
+                    updateCoordinates(district.coords);
+                    
+                    // Cập nhật thông tin quận được chọn
+                    document.getElementById('selected-district').textContent = district.name;
+                    
+                    // Cập nhật trạng thái active
+                    updateActiveDistrict(district.name);
+                });
+                
+                districtList.appendChild(districtItem);
+            });
+        }
+
+        // Hàm cập nhật trạng thái active cho danh sách quận
+        function updateActiveDistrict(districtName) {
+            const districtItems = document.querySelectorAll('.district-item');
+            districtItems.forEach(item => {
+                if (item.querySelector('strong').textContent === districtName) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        // Khởi tạo danh sách quận
+        createDistrictList();
+
+        // Hiển thị tọa độ ban đầu (trung tâm Cần Thơ)
+        updateCoordinates([10.045, 105.746]);
+    </script>
+</body>
+</html>

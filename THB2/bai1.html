@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bản Đồ Cần Thơ - Popup Tùy Chỉnh</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .content {
+                flex-direction: row;
+            }
+        }
+        
+        .info-panel {
+            flex: 1;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .info-panel {
+                margin-bottom: 0;
+                margin-right: 20px;
+            }
+        }
+        
+        .info-panel h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        .district-list {
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .district-item {
+            margin-bottom: 10px;
+            padding: 12px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .district-item:hover {
+            background: #e3f2fd;
+            transform: translateX(5px);
+        }
+        
+        .district-item.active {
+            background: #bbdefb;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .map-container {
+            flex: 2;
+            position: relative;
+        }
+        
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .coordinates-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 8px;
+        }
+        
+        .coordinates-panel h3 {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .coordinates-panel h3 i {
+            margin-right: 8px;
+            color: #3498db;
+        }
+        
+        .coordinate-values {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #3498db;
+            background: rgba(255,255,255,0.1);
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .click-coordinates {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(52, 152, 219, 0.2);
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        /* Custom Popup Styles */
+        .custom-popup {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-width: 250px;
+        }
+        
+        .popup-header {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px 5px 0 0;
+            margin: -16px -16px 10px -16px;
+        }
+        
+        .popup-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .popup-title i {
+            margin-right: 8px;
+        }
+        
+        .popup-content {
+            padding: 5px 0;
+        }
+        
+        .popup-section {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .popup-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .popup-section-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .popup-section-title i {
+            margin-right: 5px;
+            color: #3498db;
+            width: 16px;
+        }
+        
+        .popup-coords {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .popup-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .popup-btn {
+            flex: 1;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .popup-btn i {
+            margin-right: 5px;
+        }
+        
+        .popup-btn.primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        .popup-btn.primary:hover {
+            background: #2980b9;
+        }
+        
+        .popup-btn.secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .popup-btn.secondary:hover {
+            background: #d0d0d0;
+        }
+        
+        .click-popup {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-width: 200px;
+        }
+        
+        .click-popup-header {
+            background: linear-gradient(to right, #27ae60, #2ecc71);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px 5px 0 0;
+            margin: -16px -16px 10px -16px;
+        }
+        
+        .click-popup-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin: 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .click-popup-title i {
+            margin-right: 8px;
+        }
+        
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 10px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            padding: 5px;
+        }
+        
+        .history-item {
+            padding: 5px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.8rem;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .clear-history {
+            margin-top: 10px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            width: 100%;
+        }
+        
+        .clear-history:hover {
+            background: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Bản Đồ Cần Thơ - Popup Tùy Chỉnh</h1>
+            <p class="subtitle">Click vào marker để xem thông tin quận, click vào bản đồ để xem tọa độ</p>
+        </header>
+        
+        <div class="content">
+            <div class="info-panel">
+                <h2><i class="fas fa-info-circle"></i> Thông tin các quận</h2>
+                <p>Cần Thơ có 9 đơn vị hành chính cấp quận/huyện, bao gồm 5 quận và 4 huyện.</p>
+                
+                <div class="district-list" id="district-list">
+                    <!-- Danh sách quận sẽ được thêm bằng JavaScript -->
+                </div>
+                
+                <div class="coordinates-panel">
+                    <h3><i class="fas fa-map-marker-alt"></i> Tọa độ được chọn</h3>
+                    <div class="coordinate-values">
+                        <span id="lat">10.045</span>, <span id="lng">105.746</span>
+                    </div>
+                    <div id="selected-district">Chưa chọn quận nào</div>
+                    
+                    <div class="click-coordinates">
+                        <strong><i class="fas fa-mouse-pointer"></i> Tọa độ click gần nhất:</strong>
+                        <div id="click-coords">Chưa click trên bản đồ</div>
+                    </div>
+                </div>
+                
+                <div class="history-list" id="history-list">
+                    <!-- Lịch sử click sẽ được thêm ở đây -->
+                </div>
+                <button class="clear-history" id="clear-history">Xóa lịch sử click</button>
+            </div>
+            
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Được tạo bằng Leaflet - Thư viện bản đồ mã nguồn mở | Dữ liệu: OpenStreetMap</p>
+        </footer>
+    </div>
+
+    <script>
+        // Mảng lưu trữ tọa độ và thông tin các quận của Cần Thơ
+        const canThoDistricts = [
+            {
+                name: "Quận Ninh Kiều",
+                coords: [10.045, 105.746],
+                description: "Trung tâm hành chính, kinh tế và văn hóa của thành phố Cần Thơ",
+                area: "29,22 km²",
+                population: "~250.000 người",
+                landmarks: ["Chợ đêm Ninh Kiều", "Bến Ninh Kiều", "Công viên Lưu Hữu Phước"]
+            },
+            {
+                name: "Quận Bình Thủy",
+                coords: [10.081, 105.738],
+                description: "Nổi tiếng với nhà cổ Bình Thủy và các làng nghề truyền thống",
+                area: "68,54 km²",
+                population: "~110.000 người",
+                landmarks: ["Nhà cổ Bình Thủy", "Chùa Nam Nhã", "Cồn Sơn"]
+            },
+            {
+                name: "Quận Cái Răng",
+                coords: [9.997, 105.781],
+                description: "Khu vực có chợ nổi Cái Răng nổi tiếng",
+                area: "63,37 km²",
+                population: "~110.000 người",
+                landmarks: ["Chợ nổi Cái Răng", "Cầu Cái Răng", "Khu du lịch sinh thái"]
+            },
+            {
+                name: "Quận Ô Môn",
+                coords: [10.115, 105.631],
+                description: "Có nhiều khu công nghiệp và làng nghề",
+                area: "127,36 km²",
+                population: "~90.000 người",
+                landmarks: ["Khu công nghiệp Ô Môn", "Chợ Ô Môn", "Đình thần Ô Môn"]
+            },
+            {
+                name: "Quận Thốt Nốt",
+                coords: [10.272, 105.534],
+                description: "Vùng đất trù phú với nhiều vườn cây ăn trái",
+                area: "117,27 km²",
+                population: "~160.000 người",
+                landmarks: ["Vườn trái cây Thốt Nốt", "Chợ nổi Thốt Nốt", "Khu du lịch sông nước"]
+            }
+        ];
+
+        // Khởi tạo bản đồ
+        const map = L.map('map').setView([10.045, 105.746], 11);
+
+        // Thêm tile layer
+        const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Biến lưu trữ lịch sử click
+        let clickHistory = [];
+        let clickPopup = null;
+
+        // Tạo marker cho các quận
+        const markers = [];
+        
+        canThoDistricts.forEach(district => {
+            // Tạo marker với icon tùy chỉnh
+            const marker = L.marker(district.coords)
+                .addTo(map)
+                .bindPopup(createDistrictPopup(district));
+            
+            // Thêm sự kiện click cho marker
+            marker.on('click', function() {
+                // Cập nhật tọa độ hiển thị
+                updateCoordinates(district.coords);
+                
+                // Cập nhật thông tin quận được chọn
+                document.getElementById('selected-district').textContent = district.name;
+                
+                // Cập nhật trạng thái active trong danh sách
+                updateActiveDistrict(district.name);
+            });
+            
+            markers.push(marker);
+        });
+
+        // Hàm tạo popup tùy chỉnh cho quận
+        function createDistrictPopup(district) {
+            return `
+                <div class="custom-popup">
+                    <div class="popup-header">
+                        <div class="popup-title">
+                            <i class="fas fa-map-marker-alt"></i>${district.name}
+                        </div>
+                    </div>
+                    <div class="popup-content">
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-info-circle"></i>Thông tin
+                            </div>
+                            <div>${district.description}</div>
+                        </div>
+                        
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-chart-area"></i>Diện tích
+                            </div>
+                            <div>${district.area}</div>
+                        </div>
+                        
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-users"></i>Dân số
+                            </div>
+                            <div>${district.population}</div>
+                        </div>
+                        
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-landmark"></i>Địa điểm nổi bật
+                            </div>
+                            <ul style="padding-left: 20px; margin: 5px 0;">
+                                ${district.landmarks.map(landmark => `<li>${landmark}</li>`).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-map-pin"></i>Tọa độ
+                            </div>
+                            <div class="popup-coords">
+                                ${district.coords[0].toFixed(5)}, ${district.coords[1].toFixed(5)}
+                            </div>
+                        </div>
+                        
+                        <div class="popup-actions">
+                            <button class="popup-btn primary" onclick="zoomToDistrict([${district.coords}])">
+                                <i class="fas fa-search-plus"></i>Phóng to
+                            </button>
+                            <button class="popup-btn secondary" onclick="copyCoords('${district.coords[0].toFixed(5)}, ${district.coords[1].toFixed(5)}')">
+                                <i class="fas fa-copy"></i>Sao chép tọa độ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Hàm tạo popup khi click trên bản đồ
+        function createClickPopup(coords) {
+            return `
+                <div class="custom-popup click-popup">
+                    <div class="click-popup-header">
+                        <div class="click-popup-title">
+                            <i class="fas fa-mouse-pointer"></i>Tọa độ click
+                        </div>
+                    </div>
+                    <div class="popup-content">
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-map-pin"></i>Tọa độ
+                            </div>
+                            <div class="popup-coords">
+                                ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}
+                            </div>
+                        </div>
+                        
+                        <div class="popup-actions">
+                            <button class="popup-btn primary" onclick="addMarkerAtClick([${coords.lat}, ${coords.lng}])">
+                                <i class="fas fa-plus"></i>Thêm marker
+                            </button>
+                            <button class="popup-btn secondary" onclick="copyCoords('${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}')">
+                                <i class="fas fa-copy"></i>Sao chép
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Xử lý sự kiện click trên bản đồ
+        map.on('click', function(e) {
+            // Đóng popup cũ nếu có
+            if (clickPopup) {
+                map.removeLayer(clickPopup);
+            }
+            
+            // Tạo popup mới tại vị trí click
+            clickPopup = L.popup()
+                .setLatLng(e.latlng)
+                .setContent(createClickPopup(e.latlng))
+                .openOn(map);
+            
+            // Cập nhật tọa độ click gần nhất
+            document.getElementById('click-coords').textContent = 
+                `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+            
+            // Thêm vào lịch sử
+            addToClickHistory(e.latlng);
+        });
+
+        // Hàm thêm vào lịch sử click
+        function addToClickHistory(coords) {
+            const timestamp = new Date().toLocaleTimeString();
+            const historyItem = {
+                lat: coords.lat,
+                lng: coords.lng,
+                time: timestamp
+            };
+            
+            clickHistory.unshift(historyItem);
+            
+            // Giới hạn lịch sử tối đa 10 mục
+            if (clickHistory.length > 10) {
+                clickHistory.pop();
+            }
+            
+            updateHistoryDisplay();
+        }
+
+        // Hàm cập nhật hiển thị lịch sử
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            
+            if (clickHistory.length === 0) {
+                historyList.innerHTML = '<div class="history-item">Chưa có lịch sử click</div>';
+                return;
+            }
+            
+            clickHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div><strong>${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}</strong></div>
+                    <small>${item.time}</small>
+                `;
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // Hàm cập nhật tọa độ hiển thị
+        function updateCoordinates(coords) {
+            document.getElementById('lat').textContent = coords[0].toFixed(5);
+            document.getElementById('lng').textContent = coords[1].toFixed(5);
+        }
+
+        // Hàm tạo danh sách quận
+        function createDistrictList() {
+            const districtList = document.getElementById('district-list');
+            
+            canThoDistricts.forEach(district => {
+                const districtItem = document.createElement('div');
+                districtItem.className = 'district-item';
+                districtItem.innerHTML = `
+                    <strong>${district.name}</strong>
+                    <div style="font-size: 0.8rem; color: #666;">${district.coords[0].toFixed(5)}, ${district.coords[1].toFixed(5)}</div>
+                `;
+                
+                // Thêm sự kiện click cho item trong danh sách
+                districtItem.addEventListener('click', function() {
+                    // Di chuyển bản đồ đến quận được chọn
+                    map.setView(district.coords, 13);
+                    
+                    // Mở popup của marker tương ứng
+                    const marker = markers.find(m => 
+                        m.getLatLng().lat === district.coords[0] && 
+                        m.getLatLng().lng === district.coords[1]
+                    );
+                    if (marker) {
+                        marker.openPopup();
+                    }
+                    
+                    // Cập nhật tọa độ hiển thị
+                    updateCoordinates(district.coords);
+                    
+                    // Cập nhật thông tin quận được chọn
+                    document.getElementById('selected-district').textContent = district.name;
+                    
+                    // Cập nhật trạng thái active
+                    updateActiveDistrict(district.name);
+                });
+                
+                districtList.appendChild(districtItem);
+            });
+        }
+
+        // Hàm cập nhật trạng thái active cho danh sách quận
+        function updateActiveDistrict(districtName) {
+            const districtItems = document.querySelectorAll('.district-item');
+            districtItems.forEach(item => {
+                if (item.querySelector('strong').textContent === districtName) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        // Các hàm toàn cục để gọi từ popup
+        window.zoomToDistrict = function(coords) {
+            map.setView(coords, 14);
+        };
+
+        window.copyCoords = function(coords) {
+            navigator.clipboard.writeText(coords).then(() => {
+                alert(`Đã sao chép tọa độ: ${coords}`);
+            });
+        };
+
+        window.addMarkerAtClick = function(coords) {
+            L.marker(coords)
+                .addTo(map)
+                .bindPopup(`<div class="custom-popup"><strong>Marker tùy chỉnh</strong><br>Tọa độ: ${coords[0].toFixed(5)}, ${coords[1].toFixed(5)}</div>`)
+                .openPopup();
+        };
+
+        // Xử lý nút xóa lịch sử
+        document.getElementById('clear-history').addEventListener('click', function() {
+            clickHistory = [];
+            updateHistoryDisplay();
+        });
+
+        // Khởi tạo danh sách quận
+        createDistrictList();
+
+        // Khởi tạo hiển thị lịch sử
+        updateHistoryDisplay();
+
+        // Hiển thị tọa độ ban đầu (trung tâm Cần Thơ)
+        updateCoordinates([10.045, 105.746]);
+    </script>
+</body>
+</html>
